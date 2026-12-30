@@ -47,5 +47,5 @@ jobs:
       expected_size: ${{ inputs.expected_size || '' }}
       expected_hash: ${{ inputs.expected_hash || '' }}
       version_code: '35203'
-      release_build: ${{ inputs.release_build }}
+      release_build: ${{ inputs.release_build || false }}
     secrets: inherit
