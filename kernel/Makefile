@@ -15,11 +15,16 @@ $(info -- OUTPUT DIR: $(ODIR))
 $(info -- KMI: $(KMI))
 $(info -- KBUILD_ARGS: $(KBUILD_ARGS))
 
-.PHONY: all compdb clean format check-format
+.PHONY: all compdb clean format check-format set_release
 
-all: check_symbol
+all: set_release check_symbol
 	$(MAKE) -C $(KDIR) $(KBUILD_ARGS) modules compile_commands.json -j$(shell nproc)
 	./check_symbol $(ODIR)/kernelsu.ko $(KDIR)/vmlinux
+
+set_release:
+	printf '6.1.172\n' > $(KDIR)/include/config/kernel.release
+	mkdir -p $(KDIR)/include/generated
+	printf '#define UTS_RELEASE "6.1.172"\n' > $(KDIR)/include/generated/utsrelease.h
 
 compdb:
 	python3 $(MDIR)/.vscode/generate_compdb.py -O $(ODIR) $(MDIR)
