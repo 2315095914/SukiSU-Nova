@@ -1,0 +1,39 @@
+name: Build SukiSU LKM Docker
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build kernelsu.ko in DDK
+        run: |
+          set -eux
+          docker run --rm --privileged \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            --entrypoint /bin/bash \
+            -e KDIR=/opt/ddk/kdir/android14-6.1 \
+            -e KMI=android14-6.1 \
+            ghcr.io/ylarod/ddk-min:android14-6.1-20260828 \
+            -lc '
+              set -eux
+              export PATH=/opt/ddk/clang/bin:$PATH
+              export ARCH=arm64
+              echo "KDIR=$KDIR"
+              test -d "$KDIR"
+              printf "6.1.172\n" > "$KDIR/include/config/kernel.release"
+              mkdir -p "$KDIR/include/generated"
+              printf "#define UTS_RELEASE \"6.1.172\"\n" > "$KDIR/include/generated/utsrelease.h"
+              cd /workspace/kernel
+              make CONFIG_KSU=m CONFIG_KPM=y CC=clang KSU_PACKAGE_NAME=com.sukisu.nova KSU_VERSION=35203
+            '
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android14-6.1_kernelsu
+          path: kernel/kernelsu.ko
+          if-no-files-found: error
